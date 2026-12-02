@@ -1203,22 +1203,26 @@
     }
 
     // ==================== RENDER ====================
-    function drawBubble(x, y, colorIdx, scale = 1, alpha = 1) {
+    // Sprites precalculados: evita crear degradados radiales en cada fotograma.
+    const bubbleSpriteCache = new Map();
+
+    function getBubbleSprite(colorIdx) {
+      if (bubbleSpriteCache.has(colorIdx)) return bubbleSpriteCache.get(colorIdx);
+      const sprite = document.createElement('canvas');
+      const size = BUBBLE_RADIUS * 2 + 4;
+      sprite.width = size;
+      sprite.height = size;
+      const g = sprite.getContext('2d');
       const wild = colorIdx === -1;
       const color = wild ? {hex:'#ffca58'} : COLORS[colorIdx];
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(x, y);
-      ctx.scale(scale, scale);
+      g.translate(size / 2, size / 2);
 
-      // Sombra
-      ctx.beginPath();
-      ctx.arc(2, 3, BUBBLE_RADIUS, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0,0,0,0.25)';
-      ctx.fill();
+      g.beginPath();
+      g.arc(2, 3, BUBBLE_RADIUS, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(0,0,0,0.25)';
+      g.fill();
 
-      // Cuerpo
-      const grad = ctx.createRadialGradient(-6, -6, 2, 0, 0, BUBBLE_RADIUS);
+      const grad = g.createRadialGradient(-6, -6, 2, 0, 0, BUBBLE_RADIUS);
       grad.addColorStop(0, '#ffffff');
       if (wild) {
         grad.addColorStop(0.22, '#fff4ad');
@@ -1229,17 +1233,27 @@
         grad.addColorStop(0.25, color.hex);
         grad.addColorStop(1, shadeColor(color.hex, -25));
       }
-      ctx.beginPath();
-      ctx.arc(0, 0, BUBBLE_RADIUS, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
-      ctx.fill();
+      g.beginPath();
+      g.arc(0, 0, BUBBLE_RADIUS, 0, Math.PI * 2);
+      g.fillStyle = grad;
+      g.fill();
 
-      // Brillo
-      ctx.beginPath();
-      ctx.ellipse(-6, -7, 6, 4, -0.4, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fill();
+      g.beginPath();
+      g.ellipse(-6, -7, 6, 4, -0.4, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(255,255,255,0.55)';
+      g.fill();
 
+      bubbleSpriteCache.set(colorIdx, sprite);
+      return sprite;
+    }
+
+    function drawBubble(x, y, colorIdx, scale = 1, alpha = 1) {
+      const sprite = getBubbleSprite(colorIdx);
+      const size = BUBBLE_RADIUS * 2 + 4;
+      const drawSize = size * scale;
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      ctx.drawImage(sprite, x - drawSize / 2, y - drawSize / 2, drawSize, drawSize);
       ctx.restore();
     }
 
